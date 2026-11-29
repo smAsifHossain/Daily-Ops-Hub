@@ -41,6 +41,7 @@
 
   const iconSvgs = {
     activity: `<path d="M3 12h4l3-7 4 14 3-7h4"></path>`,
+    "alert-triangle": `<path d="M10.3 3.4 2.5 17a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.4a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>`,
     archive: `<rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path>`,
     "arrow-left": `<path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path>`,
     "arrow-right": `<path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path>`,
@@ -67,6 +68,7 @@
     folder: `<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z"></path>`,
     github: `<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5a5.4 5.4 0 0 0-1-3.5c.3-1.15.3-2.35 0-3.5 0 0-1 0-3 1.5a14.9 14.9 0 0 0-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5a4.8 4.8 0 0 0-1 3.5v4"></path><path d="M9 18c-4.5 2-5-2-7-2"></path>`,
     heart: `<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"></path>`,
+    info: `<circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path>`,
     lightbulb: `<path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M8 14a6 6 0 1 1 8 0c-.8.8-1 1.6-1 3H9c0-1.4-.2-2.2-1-3Z"></path>`,
     linkedin: `<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle>`,
     lock: `<rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path>`,
@@ -302,7 +304,8 @@
     assistantBusy: false,
     assistantMessages: initialAssistantMessages(),
   };
-  let messageTimer = null;
+  const toastTimers = new Map();
+  let toastSequence = 0;
   let assistantNudgeTimer = null;
   let assistantNudgeHideTimer = null;
   let appwritePromise = null;
@@ -4985,27 +4988,104 @@
   }
 
   function flash(text, type = "good", shouldRender = true) {
-    if (messageTimer) clearTimeout(messageTimer);
     ui.message = null;
     if (shouldRender) render();
     showToast(text, type);
-    messageTimer = setTimeout(() => {
-      clearToast();
-      messageTimer = null;
-    }, 5000);
   }
 
   function showToast(text, type = "good") {
-    clearToast();
-    const toast = document.createElement("div");
-    toast.className = `message toast-message ${type}`;
-    toast.setAttribute("role", type === "error" ? "alert" : "status");
-    toast.textContent = text;
-    document.body.appendChild(toast);
+    const safeType = ["good", "error", "warning", "info"].includes(type) ? type : "info";
+    const conciseSuccess = safeType === "good" && text.length <= 48;
+    const toastMeta = {
+      good: { title: conciseSuccess ? text.replace(/[.!?]+$/, "") : "Updated", iconName: "check" },
+      error: { title: "Action needed", iconName: "alert-triangle" },
+      warning: { title: "Check this", iconName: "alert-triangle" },
+      info: { title: "Notice", iconName: "info" },
+    }[safeType];
+    const region = ensureToastRegion();
+    const toastId = `toast-${++toastSequence}`;
+    const toast = document.createElement("article");
+    toast.className = `toast-notification ${safeType}${conciseSuccess ? " compact" : ""}`;
+    toast.dataset.toastId = toastId;
+    toast.setAttribute("role", safeType === "error" ? "alert" : "status");
+    toast.setAttribute("aria-atomic", "true");
+    toast.innerHTML = `
+      <span class="toast-status-icon" aria-hidden="true">${icon(toastMeta.iconName)}</span>
+      <div class="toast-copy">
+        <strong>${esc(toastMeta.title)}</strong>
+        ${conciseSuccess ? "" : `<p>${esc(text)}</p>`}
+      </div>
+      <button class="toast-close" type="button" aria-label="Dismiss notification" title="Dismiss notification">
+        ${icon("x")}
+      </button>
+      <span class="toast-progress" aria-hidden="true"></span>
+    `;
+    toast.querySelector(".toast-close")?.addEventListener("click", () => dismissToast(toast));
+    region.appendChild(toast);
+
+    while (region.children.length > 3) dismissToast(region.firstElementChild, true);
+
+    requestAnimationFrame(() => toast.classList.add("is-visible"));
+    startToastTimer(toast);
+  }
+
+  function ensureToastRegion() {
+    let region = document.querySelector(".toast-region");
+    if (region) return region;
+    region = document.createElement("section");
+    region.className = "toast-region";
+    region.setAttribute("aria-label", "Notifications");
+    document.body.appendChild(region);
+    return region;
+  }
+
+  function startToastTimer(toast, duration = 5200) {
+    const toastId = toast.dataset.toastId;
+    const state = { remaining: duration, startedAt: 0, timeoutId: null };
+    const resume = () => {
+      if (!toast.isConnected || state.timeoutId || state.remaining <= 0) return;
+      state.startedAt = Date.now();
+      toast.classList.remove("is-paused");
+      state.timeoutId = setTimeout(() => dismissToast(toast), state.remaining);
+    };
+    const pause = () => {
+      if (!state.timeoutId) return;
+      clearTimeout(state.timeoutId);
+      state.timeoutId = null;
+      state.remaining = Math.max(0, state.remaining - (Date.now() - state.startedAt));
+      toast.classList.add("is-paused");
+    };
+    toast.addEventListener("mouseenter", pause);
+    toast.addEventListener("mouseleave", resume);
+    toast.addEventListener("focusin", pause);
+    toast.addEventListener("focusout", (event) => {
+      if (!toast.contains(event.relatedTarget)) resume();
+    });
+    toastTimers.set(toastId, state);
+    resume();
+  }
+
+  function dismissToast(toast, immediately = false) {
+    if (!toast) return;
+    const state = toastTimers.get(toast.dataset.toastId);
+    if (state?.timeoutId) clearTimeout(state.timeoutId);
+    toastTimers.delete(toast.dataset.toastId);
+    if (immediately) {
+      toast.remove();
+      return;
+    }
+    toast.classList.remove("is-visible");
+    toast.classList.add("is-leaving");
+    setTimeout(() => {
+      const region = toast.parentElement;
+      toast.remove();
+      if (region && !region.children.length) region.remove();
+    }, 240);
   }
 
   function clearToast() {
-    document.querySelector(".toast-message")?.remove();
+    document.querySelectorAll(".toast-notification").forEach((toast) => dismissToast(toast, true));
+    document.querySelector(".toast-region")?.remove();
   }
 
   function collectionDescription(type) {
