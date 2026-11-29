@@ -279,7 +279,7 @@
   let db = loadDb();
   let session = loadSession();
   let ui = {
-    authScreen: "login",
+    authScreen: "landing",
     route: "dashboard",
     query: "",
     filter: "all",
@@ -1512,10 +1512,14 @@
   }
 
   function renderAuth() {
+    if (ui.authScreen === "landing") {
+      app.innerHTML = renderLandingPage();
+      return;
+    }
     app.innerHTML = `
       <main class="auth-page">
         <div class="auth-ambient" aria-hidden="true"></div>
-        <button class="btn icon auth-theme-toggle" type="button" data-action="toggle-theme" title="Toggle theme" aria-label="Toggle theme">${themeIconOnly()}</button>
+        ${themeToggleControl("auth-theme-toggle")}
         <section class="auth-intro">
           <div class="brand-row">
             <img class="brand-logo" src="./assets/logo.png" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false" />
@@ -1558,10 +1562,237 @@
           </div>
         </section>
         <section class="auth-panel">
+          <button class="auth-home-link" type="button" data-auth-screen="landing">${iconLabel("arrow-left", "Back to home")}</button>
           <div class="auth-card">
             ${renderAuthCard()}
           </div>
         </section>
+      </main>
+    `;
+  }
+
+  function renderLandingPage() {
+    return `
+      <main class="landing-page">
+        <header class="landing-nav">
+          <button class="landing-brand" type="button" data-auth-screen="landing" aria-label="Daily Ops Hub home">
+            <img class="brand-logo" src="./assets/logo.png" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false" />
+            <span class="brand-mark" hidden>DO</span>
+            <span>Daily Ops Hub</span>
+          </button>
+          <nav class="landing-links" aria-label="Landing page">
+            <a href="#features">Workspaces</a>
+            <a href="#workflow">Daily loop</a>
+            <a href="#security">Security</a>
+          </nav>
+          <div class="landing-nav-actions">
+            ${themeToggleControl()}
+            <button class="btn ghost" type="button" data-auth-screen="login">Log in</button>
+            <button class="btn primary" type="button" data-auth-screen="signup">Create workspace</button>
+          </div>
+        </header>
+
+        <section class="landing-hero">
+          <div class="landing-hero-copy">
+            <span class="landing-eyebrow">One operating rhythm for serious personal work</span>
+            <h1>Run the day without losing the bigger picture.</h1>
+            <p>
+              Daily Ops Hub brings tasks, ideas, research, papers, prompts, plans, and private records
+              into one focused workspace—so the work you capture can actually move forward.
+            </p>
+            <div class="landing-hero-actions">
+              <button class="btn primary landing-primary" type="button" data-action="demo-login">${iconLabel("dashboard", "Explore the live demo")}</button>
+              <button class="btn landing-secondary" type="button" data-auth-screen="signup">${iconLabel("plus", "Create your workspace")}</button>
+            </div>
+            <div class="landing-proof" aria-label="Product capabilities">
+              <span>${icon("check")} No installation</span>
+              <span>${icon("shield")} Encrypted private vault</span>
+              <span>${icon("activity")} Cloud-ready workspace</span>
+            </div>
+          </div>
+
+          <div class="landing-product" aria-label="Daily Ops Hub product preview">
+            <div class="landing-product-bar">
+              <span><i></i> Today · Wednesday, November 28</span>
+              <strong>Daily workspace</strong>
+            </div>
+            <div class="landing-product-body">
+              <div class="landing-preview-heading">
+                <div>
+                  <span>Good morning</span>
+                  <h2>Your work has a clear next move.</h2>
+                </div>
+                <span class="landing-focus-badge">3 in focus</span>
+              </div>
+              <div class="landing-preview-stats">
+                <div><span>Open tasks</span><strong>6</strong><small>2 due today</small></div>
+                <div><span>Active papers</span><strong>3</strong><small>1 decision soon</small></div>
+                <div><span>Knowledge assets</span><strong>9</strong><small>Ready to reuse</small></div>
+              </div>
+              <div class="landing-capture">
+                <span>${icon("plus")} Capture the next move…</span>
+                <strong>Task</strong>
+              </div>
+              <div class="landing-board-preview">
+                <div>
+                  <span class="landing-board-label">Backlog <b>3</b></span>
+                  <article><i class="high"></i><strong>Prepare Appwrite migration</strong><small>Due Friday · Deployment</small></article>
+                  <article><i class="medium"></i><strong>Read three papers</strong><small>Research · 45 minutes</small></article>
+                </div>
+                <div>
+                  <span class="landing-board-label">In progress <b>2</b></span>
+                  <article><i class="high"></i><strong>Polish launch experience</strong><small>UI review · Today</small></article>
+                  <article><i class="low"></i><strong>Define weekly workflow</strong><small>Planning · This week</small></article>
+                </div>
+                <div>
+                  <span class="landing-board-label">Done <b>2</b></span>
+                  <article><i class="low"></i><strong>Archive prompt experiments</strong><small>Completed today</small></article>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="landing-loop-strip" aria-label="Daily Ops Hub workflow">
+          <span><b>01</b> Capture</span>
+          <i></i>
+          <span><b>02</b> Plan</span>
+          <i></i>
+          <span><b>03</b> Move</span>
+          <i></i>
+          <span><b>04</b> Learn</span>
+          <i></i>
+          <span><b>05</b> Protect</span>
+        </section>
+
+        <section class="landing-section" id="features">
+          <div class="landing-section-heading">
+            <span class="landing-eyebrow">Built around the work you actually do</span>
+            <h2>Fewer disconnected tools.<br />More useful continuity.</h2>
+            <p>Every workspace shares the same projects, tags, activity history, and daily context.</p>
+          </div>
+          <div class="landing-feature-grid">
+            <article class="landing-feature landing-feature-wide">
+              <span class="landing-feature-icon">${icon("columns")}</span>
+              <div>
+                <small>Execution</small>
+                <h3>Tasks that stay connected to the reason behind them.</h3>
+                <p>Priorities, due dates, projects, recurring work, subtasks, and a board that keeps movement visible.</p>
+              </div>
+              <div class="landing-mini-board">
+                <article>
+                  <span><i class="backlog"></i> Backlog</span>
+                  <strong>Prepare cloud migration</strong>
+                  <small>Due Friday · Deployment</small>
+                  <em>3 items</em>
+                </article>
+                <article>
+                  <span><i class="progress"></i> In progress</span>
+                  <strong>Polish launch experience</strong>
+                  <small>UI review · Today</small>
+                  <em>2 items</em>
+                </article>
+                <article>
+                  <span><i class="done"></i> Done</span>
+                  <strong>Archive prompt experiments</strong>
+                  <small>Completed this morning</small>
+                  <em>2 items</em>
+                </article>
+              </div>
+            </article>
+            <article class="landing-feature">
+              <span class="landing-feature-icon">${icon("lightbulb")}</span>
+              <small>Discovery</small>
+              <h3>Ideas and research with a next action.</h3>
+              <p>Move raw thinking through validation without losing sources, hypotheses, or project context.</p>
+            </article>
+            <article class="landing-feature">
+              <span class="landing-feature-icon">${icon("file-text")}</span>
+              <small>Publishing</small>
+              <h3>A complete paper pipeline.</h3>
+              <p>Track venues, deadlines, collaborators, reviews, decisions, revisions, and submission links.</p>
+            </article>
+            <article class="landing-feature">
+              <span class="landing-feature-icon">${icon("message-code")}</span>
+              <small>Knowledge</small>
+              <h3>Prompts and notes that compound.</h3>
+              <p>Keep tested prompts, reading, bookmarks, and technical notes close to the work they support.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="landing-workflow" id="workflow">
+          <div class="landing-section-heading compact">
+            <span class="landing-eyebrow light">A daily loop, not another inbox</span>
+            <h2>Start clear. Finish with context.</h2>
+          </div>
+          <div class="landing-workflow-grid">
+            <article>
+              <span>Morning</span>
+              <strong>Choose the work that matters now.</strong>
+              <p>Review today, overdue items, active papers, and the planner before opening another tab.</p>
+            </article>
+            <article>
+              <span>During the day</span>
+              <strong>Capture without breaking focus.</strong>
+              <p>Add a task, idea, source, prompt, or note from one quick-capture strip and sort it later.</p>
+            </article>
+            <article>
+              <span>End of day</span>
+              <strong>Leave a useful trail for tomorrow.</strong>
+              <p>Close tasks, update the daily review, and keep the decisions behind the activity—not just the output.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="landing-security" id="security">
+          <div>
+            <span class="landing-eyebrow light">Private by design</span>
+            <h2>Your operating system should not expose your secrets.</h2>
+            <p>
+              The Private Vault encrypts sensitive records in the browser before they are saved.
+              Vault titles and secret fields stay out of global search, activity logs, and email digests.
+            </p>
+            <button class="btn landing-security-button" type="button" data-auth-screen="signup">Create a protected workspace</button>
+          </div>
+          <div class="landing-security-card">
+            <span class="landing-security-icon">${icon("shield")}</span>
+            <div>
+              <strong>Client-side encryption</strong>
+              <p>AES-GCM with a password-derived key.</p>
+            </div>
+            <div>
+              <strong>Automatic lock</strong>
+              <p>Decrypted contents remain in memory only while unlocked.</p>
+            </div>
+            <div>
+              <strong>Quiet metadata</strong>
+              <p>Private titles never appear in normal workspace activity.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="landing-final">
+          <span class="landing-eyebrow">Your next useful system</span>
+          <h2>Give today’s work somewhere to lead.</h2>
+          <p>Explore the complete demo, then create a workspace when the operating rhythm feels right.</p>
+          <div>
+            <button class="btn primary landing-primary" type="button" data-action="demo-login">Open demo workspace</button>
+            <button class="btn" type="button" data-auth-screen="login">Log in</button>
+          </div>
+        </section>
+
+        <footer class="landing-footer">
+          <div class="landing-brand landing-brand-static">
+            <img class="brand-logo" src="./assets/logo.png" alt="" />
+            <span>Daily Ops Hub</span>
+          </div>
+          <p class="landing-credit">Designed and developed by <a href="https://www.linkedin.com/in/smasifhossain/" target="_blank" rel="noreferrer">S M Asif Hossain</a></p>
+          <div>
+            <a href="https://github.com/smAsifHossain/Daily-Ops-Hub" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://www.linkedin.com/in/smasifhossain/" target="_blank" rel="noreferrer">LinkedIn</a>
+          </div>
+        </footer>
       </main>
     `;
   }
@@ -1587,7 +1818,7 @@
         </div>
       </form>
       ${notice()}
-      <div class="auth-actions">
+      <div class="auth-actions auth-link-row">
         <button class="text-button" type="button" data-auth-screen="signup">Create account</button>
         <button class="text-button" type="button" data-auth-screen="forgot">Forgot password?</button>
       </div>
@@ -1702,7 +1933,7 @@
             <div class="toolbar-actions">
               <button class="btn icon" type="button" data-action="open-command" title="Command palette (Ctrl+K)" aria-label="Command palette">${iconOnly("command", "Command palette")}</button>
               <button class="btn primary" type="button" data-editor-type="task">${iconLabel("plus", "New task")}</button>
-              <button class="btn icon" type="button" data-action="toggle-theme" title="Toggle theme" aria-label="Toggle theme">${themeIconOnly()}</button>
+              ${themeToggleControl()}
             </div>
           </header>
           <div class="content">
@@ -1791,6 +2022,13 @@
         </button>
       </aside>
     `;
+  }
+
+  function refreshAssistantWidget() {
+    const widget = document.querySelector(".assistant-widget");
+    if (!widget || !currentUser()) return;
+    widget.outerHTML = renderAssistantWidget(getWorkspace());
+    requestAnimationFrame(scrollAssistantToBottom);
   }
 
   function renderAssistantMessage(message) {
@@ -2046,7 +2284,7 @@
         collectionDescription(type),
         `<button class="btn primary" type="button" data-editor-type="${type}">${iconLabel("plus", `New ${schema.title.toLowerCase()}`)}</button>`
       )}
-      ${renderFilters(schema.statuses)}
+      ${renderFilters(schema.statuses, collection, schema.plural)}
       <section class="item-grid">
         ${
           items.length
@@ -2057,15 +2295,22 @@
     `;
   }
 
-  function renderFilters(statuses) {
-    const buttons = [`<button type="button" data-filter="all" class="${ui.filter === "all" ? "active" : ""}">All</button>`]
+  function renderFilters(statuses, collection, label) {
+    const activeItems = collection.filter((item) => !item.archived);
+    const button = (value, text, count) => `
+      <button type="button" data-filter="${esc(value)}" class="${ui.filter === value ? "active" : ""}" aria-pressed="${ui.filter === value}">
+        <span>${esc(text)}</span>
+        <span class="filter-count">${count}</span>
+      </button>
+    `;
+    const buttons = [button("all", "All", activeItems.length)]
       .concat(
         statuses.map(
-          (status) => `<button type="button" data-filter="${esc(status)}" class="${ui.filter === status ? "active" : ""}">${esc(status)}</button>`
+          (status) => button(status, status, activeItems.filter((item) => item.status === status).length)
         )
       )
       .join("");
-    return `<div class="filters">${buttons}</div>`;
+    return `<div class="filters" role="group" aria-label="Filter ${esc(label.toLowerCase())} by status">${buttons}</div>`;
   }
 
   function renderItemCard(workspace, type, item) {
@@ -3799,6 +4044,7 @@
         route: "dashboard",
         query: "",
         message: null,
+        authScreen: "landing",
         assistantOpen: false,
         assistantNudgeVisible: false,
         assistantAttention: false,
@@ -3813,7 +4059,7 @@
     }
     if (action === "toggle-theme") {
       setTheme(currentTheme() === "dark" ? "light" : "dark");
-      render();
+      syncThemeSwitches();
       return;
     }
     if (action === "go-dashboard") {
@@ -3860,12 +4106,12 @@
     }
     if (action === "close-assistant") {
       ui.assistantOpen = false;
-      render();
+      refreshAssistantWidget();
       return;
     }
     if (action === "clear-assistant-chat") {
       ui.assistantMessages = initialAssistantMessages();
-      render();
+      refreshAssistantWidget();
       return;
     }
     if (action === "close-editor") {
@@ -3922,7 +4168,7 @@
     ui.assistantNudgeSeen = true;
     ui.assistantAttention = false;
     clearAssistantNudgeTimers();
-    render();
+    refreshAssistantWidget();
   }
 
   function clearAssistantNudgeTimers() {
@@ -3944,13 +4190,13 @@
       ui.assistantNudgeVisible = true;
       ui.assistantNudgeSeen = true;
       ui.assistantAttention = true;
-      render();
+      refreshAssistantWidget();
       assistantNudgeHideTimer = setTimeout(() => {
         assistantNudgeHideTimer = null;
         if (!ui.assistantNudgeVisible) return;
         ui.assistantNudgeVisible = false;
         ui.assistantAttention = false;
-        render();
+        refreshAssistantWidget();
       }, 7000);
     }, 6500);
   }
@@ -3963,7 +4209,7 @@
     ui.assistantNudgeVisible = false;
     ui.assistantMessages.push({ role: "user", text: question });
     ui.assistantBusy = true;
-    render();
+    refreshAssistantWidget();
 
     try {
       const answer = await buildAssistantAnswer(workspace, question);
@@ -3977,7 +4223,7 @@
     } finally {
       ui.assistantBusy = false;
       trimAssistantMessages();
-      render();
+      refreshAssistantWidget();
     }
   }
 
@@ -4590,6 +4836,35 @@
 
   function themeIconOnly() {
     return iconOnly(currentTheme() === "dark" ? "sun" : "moon", "Toggle theme");
+  }
+
+  function themeToggleControl(extraClass = "") {
+    const dark = currentTheme() === "dark";
+    return `
+      <button
+        class="theme-switch ${extraClass}"
+        type="button"
+        data-action="toggle-theme"
+        role="switch"
+        aria-checked="${dark}"
+        aria-label="${dark ? "Use light theme" : "Use dark theme"}"
+        title="${dark ? "Use light theme" : "Use dark theme"}"
+      >
+        <span class="theme-switch-icon theme-switch-sun">${icon("sun")}</span>
+        <span class="theme-switch-icon theme-switch-moon">${icon("moon")}</span>
+        <span class="theme-switch-thumb" aria-hidden="true"></span>
+      </button>
+    `;
+  }
+
+  function syncThemeSwitches() {
+    const dark = currentTheme() === "dark";
+    document.querySelectorAll(".theme-switch").forEach((button) => {
+      const label = dark ? "Use light theme" : "Use dark theme";
+      button.setAttribute("aria-checked", String(dark));
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
+    });
   }
 
   function secretToggleContent(revealing, revealWord = "View") {
