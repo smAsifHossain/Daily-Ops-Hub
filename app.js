@@ -4,7 +4,6 @@
   const OTP_TTL_MINUTES = 10;
   const RESET_TTL_MINUTES = 20;
   const VAULT_KDF_ITERATIONS = 250000;
-  const VAULT_AUTO_LOCK_MS = 5 * 60 * 1000;
   const LEGACY_DEMO_EMAIL = "demo@dailyops.local";
   const DEMO_EMAIL = "demo@gmail.com";
   const DEMO_PASSWORD = "demo@gmail.com";
@@ -319,7 +318,6 @@
     key: null,
     items: [],
   };
-  let vaultLockTimer = null;
 
   initTheme();
   applyCloudUrlState();
@@ -338,9 +336,6 @@
     document.addEventListener("dragover", onDragOver);
     document.addEventListener("dragleave", onDragLeave);
     document.addEventListener("drop", onDrop);
-    document.addEventListener("click", scheduleVaultAutoLock);
-    document.addEventListener("input", scheduleVaultAutoLock);
-    document.addEventListener("keydown", scheduleVaultAutoLock);
     window.addEventListener("storage", () => {
       lockVault(false);
       db = loadDb();
@@ -1765,8 +1760,8 @@
               <p>AES-GCM with a password-derived key.</p>
             </div>
             <div>
-              <strong>Automatic lock</strong>
-              <p>Decrypted contents remain in memory only while unlocked.</p>
+              <strong>Session-only unlock</strong>
+              <p>Decrypted contents stay in memory until you lock the vault or close the app.</p>
             </div>
             <div>
               <strong>Quiet metadata</strong>
@@ -2420,7 +2415,7 @@
     return `
       ${pageHead(
         "Private Vault",
-        "Encrypted records for sensitive operations. Unlocked data stays in memory while you work.",
+        "Encrypted records for sensitive operations. The vault stays unlocked until you lock it or close the app.",
         `<button class="btn primary" type="button" data-action="new-vault-item">${iconLabel("plus", "New vault item")}</button>
          <button class="btn" type="button" data-action="lock-vault">${iconLabel("lock", "Lock vault")}</button>`
       )}
@@ -2437,6 +2432,7 @@
         <div class="timeline">
           <div class="timeline-item"><strong>Client-side encryption</strong><span>Vault entries are encrypted with AES-GCM before saving to browser storage.</span></div>
           <div class="timeline-item"><strong>Login-password key</strong><span>The key is derived from your login password with PBKDF2 and is not stored.</span></div>
+          <div class="timeline-item"><strong>Session-only unlock</strong><span>Decrypted data stays in memory until you lock the vault or close the app.</span></div>
           <div class="timeline-item"><strong>Reduced leakage</strong><span>Vault item titles and fields are excluded from search and activity logs.</span></div>
           <div class="timeline-item"><strong>CVV and PIN caution</strong><span>CVV fields are available for personal records, but storing CVV/PIN data is risky and may violate payment-processing rules.</span></div>
         </div>
@@ -3675,10 +3671,9 @@
         key,
         items: [],
       };
-      scheduleVaultAutoLock();
       logActivity(workspace, "Created private vault", "vault", "Encrypted vault");
       saveDb();
-      flash("Vault auto-locks after 5 minutes.", "good");
+      flash("Vault created and unlocked for this app session.", "good");
     } catch (error) {
       flash("Could not create encrypted vault.", "error");
     }
@@ -3707,8 +3702,7 @@
         key,
         items,
       };
-      scheduleVaultAutoLock();
-      flash("Vault auto-locks after 5 minutes.", "good");
+      flash("Vault unlocked for this app session.", "good");
     } catch (error) {
       lockVault(false);
       flash("Login password is incorrect or vault data is damaged.", "error");
@@ -3756,7 +3750,6 @@
           key: newKey,
           items: decryptedEntries,
         };
-        scheduleVaultAutoLock();
       }
       logActivity(workspace, "Re-encrypted private vault", "vault", "Encrypted vault");
       return true;
@@ -4251,7 +4244,7 @@
     const vaultCount = workspace.privateVault.items.filter((item) => !item.archived).length;
     const asksSecret = /show|reveal|tell|what is|copy|list|display|password|cvv|card number|account number|routing|api key|secret|ssh/i.test(lower);
     if (asksSecret) {
-      return `I cannot inspect or reveal Private Vault secrets. Your vault currently has ${vaultCount} encrypted item${vaultCount === 1 ? "" : "s"}, and it auto-locks after 5 minutes. Open Private Vault and unlock it with your login password when you need to view a protected field.`;
+      return `I cannot inspect or reveal Private Vault secrets. Your vault currently has ${vaultCount} encrypted item${vaultCount === 1 ? "" : "s"}. Once unlocked, it stays open until you lock it or close the app. Open Private Vault and unlock it with your login password when you need to view a protected field.`;
     }
     return `Your Private Vault has ${vaultCount} encrypted item${vaultCount === 1 ? "" : "s"}. I can discuss vault status and safety, but secret values stay excluded from the assistant.`;
   }
@@ -5143,18 +5136,7 @@
     return Boolean(window.crypto?.subtle && window.crypto?.getRandomValues);
   }
 
-  function scheduleVaultAutoLock() {
-    if (!vaultState.unlocked) return;
-    if (vaultLockTimer) clearTimeout(vaultLockTimer);
-    vaultLockTimer = setTimeout(() => {
-      lockVault(false);
-      flash("Private Vault auto-locked.", "good");
-    }, VAULT_AUTO_LOCK_MS);
-  }
-
   function lockVault(shouldRender = true) {
-    if (vaultLockTimer) clearTimeout(vaultLockTimer);
-    vaultLockTimer = null;
     vaultState = {
       workspaceId: null,
       unlocked: false,

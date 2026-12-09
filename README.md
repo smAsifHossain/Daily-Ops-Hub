@@ -263,7 +263,7 @@ The Private Vault is designed for sensitive personal records, so it is handled d
 - The encryption key is derived from the login password with PBKDF2.
 - The plaintext password is not stored.
 - Decrypted vault contents are held only in memory while the vault is unlocked.
-- Vault auto-locks after inactivity.
+- Once unlocked, the vault stays open for the current app session until the user locks it or closes/reloads the app.
 - Vault item titles and secret fields are excluded from search and activity logs.
 - Normal password changes re-encrypt the vault.
 - Forgot-password recovery clears the local encrypted vault because the old password is not available for decryption.
